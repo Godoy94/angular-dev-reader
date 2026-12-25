@@ -1,0 +1,193 @@
+<div class="page-shell">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">&lt;/&gt;</div>
+        <div>
+          <h1 class="brand-title">Leitor Dev</h1>
+          <p class="brand-subtitle">
+            Curadoria de artigos técnicos em tempo real via API pública DEV.to
+          </p>
+        </div>
+      </div>
+
+      <div class="header-metrics" aria-label="Resumo da leitura">
+        <div class="metric-pill">
+          <span class="metric-value">{{ articles().length }}</span>
+          <span class="metric-label">Artigos</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-value">{{ storage.savedCount() }}</span>
+          <span class="metric-label">Salvos</span>
+        </div>
+        <div class="metric-pill">
+          <span class="metric-value">{{ storage.readCount() }}</span>
+          <span class="metric-label">Lidos</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="controls-panel" aria-label="Filtros e navegação">
+      <nav class="view-tabs" aria-label="Abas de visualização">
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="activeTab() === 'explore'"
+          [attr.aria-pressed]="activeTab() === 'explore'"
+          (click)="selectTab('explore')"
+        >
+          Explorar
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="activeTab() === 'reading-list'"
+          [attr.aria-pressed]="activeTab() === 'reading-list'"
+          (click)="selectTab('reading-list')"
+        >
+          Lista de Leitura
+          <span class="tab-count">{{ storage.savedCount() }}</span>
+        </button>
+        <button
+          type="button"
+          class="tab-btn"
+          [class.active]="activeTab() === 'read'"
+          [attr.aria-pressed]="activeTab() === 'read'"
+          (click)="selectTab('read')"
+        >
+          Lidos
+          <span class="tab-count">{{ storage.readCount() }}</span>
+        </button>
+      </nav>
+
+      <div class="filters-row">
+        <div class="tag-chips" role="group" aria-label="Temas em destaque">
+          @for (tag of curatedTags; track tag.value) {
+            <button
+              type="button"
+              class="chip-btn"
+              [class.active]="selectedTag() === tag.value && activeTab() === 'explore'"
+              [attr.aria-pressed]="selectedTag() === tag.value && activeTab() === 'explore'"
+              (click)="selectTag(tag.value)"
+            >
+              #{{ tag.label }}
+            </button>
+          }
+        </div>
+
+        <div class="timeframe-group" role="group" aria-label="Período de publicação">
+          @for (tf of timeframeOptions; track tf.key) {
+            <button
+              type="button"
+              class="tf-btn"
+              [class.active]="selectedTimeframe() === tf.key"
+              [attr.aria-pressed]="selectedTimeframe() === tf.key"
+              (click)="selectTimeframe(tf.key)"
+            >
+              {{ tf.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="search-row">
+        <label class="sr-only" for="article-search">Filtrar artigos carregados</label>
+        <input
+          id="article-search"
+          type="search"
+          class="search-input"
+          placeholder="Filtrar por título, autor ou tag..."
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+        @if (searchQuery()) {
+          <button type="button" class="btn-clear-search" (click)="clearSearch()">
+            Limpar
+          </button>
+        }
+      </div>
+    </section>
+
+    @if (loading() && activeTab() === 'explore') {
+      <section class="articles-grid" aria-label="Carregando artigos" aria-busy="true">
+        @for (item of skeletonItems; track item) {
+          <div class="skeleton-card" aria-hidden="true">
+            <div class="sk-cover"></div>
+            <div class="sk-line sk-short"></div>
+            <div class="sk-line sk-title"></div>
+            <div class="sk-line"></div>
+          </div>
+        }
+      </section>
+    } @else if (error() && activeTab() === 'explore') {
+      <section class="state-box state-error" role="alert">
+        <h2>Ops! Falha ao consultar o DEV.to</h2>
+        <p>{{ error() }}</p>
+        <button type="button" class="btn-action" (click)="loadArticles()">
+          Tentar novamente
+        </button>
+      </section>
+    } @else if (visibleArticles().length === 0) {
+      <section class="state-box" aria-live="polite">
+        @if (activeTab() === 'reading-list') {
+          <h2>Sua lista de leitura está vazia</h2>
+          <p>Salve artigos na aba Explorar para lê-los com calma depois.</p>
+          <button type="button" class="btn-action" (click)="selectTab('explore')">
+            Explorar artigos
+          </button>
+        } @else if (activeTab() === 'read') {
+          <h2>Nenhum artigo marcado como lido</h2>
+          <p>Ao abrir um artigo no leitor ou marcar como lido, ele aparece aqui.</p>
+          <button type="button" class="btn-action" (click)="selectTab('explore')">
+            Voltar para Explorar
+          </button>
+        } @else {
+          <h2>Nenhum artigo encontrado</h2>
+          <p>Não encontramos resultados para o filtro atual. Tente limpar a busca ou trocar de tag.</p>
+          @if (searchQuery()) {
+            <button type="button" class="btn-action" (click)="clearSearch()">
+              Limpar busca
+            </button>
+          }
+        }
+      </section>
+    } @else {
+      <section class="articles-grid" aria-label="Lista de artigos técnicos">
+        @for (article of visibleArticles(); track article.id) {
+          <app-article-card
+            [article]="article"
+            [saved]="storage.isSaved(article.id)"
+            [read]="storage.isRead(article.id)"
+            (openArticle)="openReader($event)"
+            (toggleSave)="onToggleSave($event)"
+            (toggleRead)="onToggleRead($event)"
+          />
+        }
+      </section>
+    }
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Leitor Dev &bull; Angular 22 + Signals + HttpClient</span>
+      <span>Dados públicos fornecidos pela DEV.to / Forem API</span>
+    </div>
+  </footer>
+</div>
+
+@if (selectedArticle(); as current) {
+  <app-article-modal
+    [summary]="current"
+    [detail]="articleDetail()"
+    [loading]="detailLoading()"
+    [error]="detailError()"
+    [saved]="storage.isSaved(current.id)"
+    [read]="storage.isRead(current.id)"
+    (closeModal)="closeReader()"
+    (retryLoad)="retryDetail()"
+    (toggleSave)="onToggleSave($event)"
+    (toggleRead)="onToggleRead($event)"
+  />
+}

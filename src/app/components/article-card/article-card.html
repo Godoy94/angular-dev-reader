@@ -1,0 +1,95 @@
+<article class="article-card" [class.is-read]="read()">
+  @if (article().coverImage; as cover) {
+    <div class="card-cover">
+      <img [src]="cover" [alt]="'Capa do artigo ' + article().title" loading="lazy" />
+    </div>
+  } @else {
+    <div class="card-accent-bar" aria-hidden="true"></div>
+  }
+
+  <div class="card-body">
+    <div class="card-meta">
+      <div class="author-info">
+        @if (article().authorAvatar; as avatar) {
+          <img
+            class="author-avatar"
+            [src]="avatar"
+            [alt]="'Foto de ' + article().authorName"
+            loading="lazy"
+          />
+        } @else {
+          <span class="author-initials" aria-hidden="true">
+            {{ article().authorName.slice(0, 1).toUpperCase() }}
+          </span>
+        }
+        <div>
+          <span class="author-name">{{ article().authorName }}</span>
+          <span class="publish-date">{{ formatDate(article().publishedAt) }}</span>
+        </div>
+      </div>
+
+      <div class="status-badges">
+        @if (read()) {
+          <span class="badge badge-read">Lido</span>
+        }
+        <span class="badge badge-time">{{ article().readingTimeMinutes }} min</span>
+      </div>
+    </div>
+
+    <h3 class="card-title">
+      <button
+        type="button"
+        class="title-button"
+        (click)="openArticle.emit(article())"
+      >
+        {{ article().title }}
+      </button>
+    </h3>
+
+    @if (article().description) {
+      <p class="card-description">{{ article().description }}</p>
+    }
+
+    @if (article().tags.length > 0) {
+      <ul class="tag-list" aria-label="Tags do artigo">
+        @for (tag of article().tags.slice(0, 4); track tag) {
+          <li class="tag-pill">#{{ tag }}</li>
+        }
+      </ul>
+    }
+
+    <footer class="card-footer">
+      <div class="card-stats" aria-label="Engajamento">
+        <span title="Reações">&#9829; {{ article().reactionsCount }}</span>
+        <span title="Comentários">&#128172; {{ article().commentsCount }}</span>
+      </div>
+
+      <div class="card-actions">
+        <button
+          type="button"
+          class="btn-ghost"
+          [attr.aria-pressed]="read()"
+          (click)="toggleRead.emit(article().id)"
+        >
+          {{ read() ? 'Desmarcar' : 'Lido' }}
+        </button>
+        <button
+          type="button"
+          class="btn-secondary"
+          [class.active]="saved()"
+          [attr.aria-pressed]="saved()"
+          (click)="toggleSave.emit(article())"
+        >
+          {{ saved() ? 'Salvo' : 'Salvar' }}
+        </button>
+        <button
+          type="button"
+          class="btn-primary"
+          (click)="openArticle.emit(article())"
+        >
+          Ler
+        </button>
+      </div>
+    </footer>
+  </div>
+</article>

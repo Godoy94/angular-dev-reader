@@ -1,0 +1,124 @@
+<div
+  class="modal-backdrop"
+  role="presentation"
+  (click)="onBackdropClick($event)"
+>
+  <section
+    class="modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="'reader-title-' + summary().id"
+  >
+    <header class="modal-header">
+      <div class="modal-header-text">
+        <p class="modal-kicker">
+          {{ summary().authorName }} &bull; {{ formatDate(summary().publishedAt) }} &bull;
+          {{ summary().readingTimeMinutes }} min de leitura
+        </p>
+        <h2 [id]="'reader-title-' + summary().id" class="modal-title">
+          {{ summary().title }}
+        </h2>
+      </div>
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Fechar leitor"
+        (click)="closeModal.emit()"
+      >
+        &times;
+      </button>
+    </header>
+
+    <div class="modal-toolbar">
+      <button
+        type="button"
+        class="tool-btn"
+        [class.active]="saved()"
+        [attr.aria-pressed]="saved()"
+        (click)="toggleSave.emit(summary())"
+      >
+        {{ saved() ? 'Na lista de leitura' : 'Salvar na lista' }}
+      </button>
+
+      <button
+        type="button"
+        class="tool-btn"
+        [class.active-read]="read()"
+        [attr.aria-pressed]="read()"
+        (click)="toggleRead.emit(summary().id)"
+      >
+        {{ read() ? 'Marcado como lido' : 'Marcar como lido' }}
+      </button>
+
+      <a
+        class="tool-link"
+        [href]="summary().url"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Abrir original no DEV.to &#8599;
+      </a>
+    </div>
+
+    <div class="modal-content">
+      @if (summary().coverImage; as cover) {
+        <img
+          class="modal-cover"
+          [src]="cover"
+          [alt]="'Imagem de capa de ' + summary().title"
+        />
+      }
+
+      @if (loading()) {
+        <div class="modal-state" role="status" aria-live="polite">
+          <div class="spinner" aria-hidden="true"></div>
+          <p>Carregando conteúdo completo do artigo...</p>
+        </div>
+      } @else if (error(); as errMsg) {
+        <div class="modal-state modal-error" role="alert">
+          <p>{{ errMsg }}</p>
+          <button type="button" class="btn-retry" (click)="retryLoad.emit()">
+            Tentar novamente
+          </button>
+        </div>
+      } @else if (detail(); as fullArticle) {
+        @if (fullArticle.blocks.length > 0) {
+          <div class="reader-prose">
+            @for (block of fullArticle.blocks; track $index) {
+              @switch (block.type) {
+                @case ('heading') {
+                  @if (block.level === 2) {
+                    <h3 class="prose-h2">{{ block.text }}</h3>
+                  } @else {
+                    <h4 class="prose-h3">{{ block.text }}</h4>
+                  }
+                }
+                @case ('paragraph') {
+                  <p class="prose-p">{{ block.text }}</p>
+                }
+                @case ('code') {
+                  <div class="prose-code-wrap">
+                    <span class="code-lang">{{ block.language }}</span>
+                    <pre class="prose-code"><code>{{ block.code }}</code></pre>
+                  </div>
+                }
+                @case ('quote') {
+                  <blockquote class="prose-quote">{{ block.text }}</blockquote>
+                }
+                @case ('list') {
+                  <ul class="prose-list">
+                    @for (item of block.items; track $index) {
+                      <li>{{ item }}</li>
+                    }
+                  </ul>
+                }
+              }
+            }
+          </div>
+        } @else {
+          <p class="prose-p">{{ summary().description || 'Resumo indisponível.' }}</p>
+        }
+      }
+    </div>
+  </section>
+</div>
